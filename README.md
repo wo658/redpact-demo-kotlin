@@ -12,6 +12,8 @@ Use Git, a JDK 21 or later and a running Docker engine. The host JDK runs the
 Gradle wrapper to generate the project proposal. Redpact runs the configured
 tests inside an Eclipse Temurin 27 workspace.
 
+### Register the checkout
+
 ```sh
 git clone https://github.com/wo658/redpact-demo-kotlin.git
 cd redpact-demo-kotlin
@@ -21,10 +23,15 @@ redpact project check "$proposal_dir/project.json"
 ```
 
 Review the generated repository path and services, then register the project
-on this machine and run its first checks:
+on this machine.
 
 ```sh
 redpact project apply "$proposal_dir/project.json"
+```
+
+### Run the first checks
+
+```sh
 redpact test unit
 redpact test mysql
 ```
@@ -38,57 +45,13 @@ Run `redpact release` when finished to remove the session and its volume.
 To run only the unit suite directly from the cloned repository, use
 `./gradlew test` with JDK 21 or later.
 
-## Layout
-
-```text
-.redpact/settings.json   tests Redpact runs
-src/main/kotlin/         the server
-src/test/kotlin/         unit tests and service smoke tests
-src/kafkaTest/kotlin/     Kafka integration tests
-infra/services.json      catalog of services provisioned by Redpact
-infra/<dependency>/      launchers, configuration and usage notes for that dependency
-load/                    mount point for optional k6 scripts
-```
-
-## Selecting test dependencies
+## Test suites
 
 Feature branches start from `main`. Each test names its dependencies in
 `uses`. Run a suite by name to provision only what it needs. The unit
 suite runs independently of the service catalog.
 
-The Kafka catalog entry uses `infra/kafka/compose.yml`. The standalone k6
-runner pins its image in `infra/k6/compose.yml`.
-
-### Hosted LLM smoke test
-
-Run the named test to verify that the Spring application receives its endpoint
-and bearer key from the environment and can parse an OpenAI-compatible reply.
-The hosted mock accepts this public test key without an account.
-
-```bash
-LLM_BASE_URL=https://api.llm-mock.dev/openai/v1 LLM_API_KEY=sk-mock-key-01 redpact test llm-cloud
-```
-
-In a cloud runner, inject both variables into the Redpact process. The test
-sends a synthetic prompt and checks for the exact echo. The default unit suite
-runs independently of the hosted service.
-
-With the local demo service catalog applied, run `redpact test llm-hosted`
-to get the public endpoint and test key from the `llm=mock` service variant.
-Use `llm-cloud` to verify values supplied by a deployment environment.
-
-## Load test runner
-
-With Docker Compose available, verify the pinned k6 image:
-
-```sh
-docker compose -f infra/k6/compose.yml run --rm --no-deps k6 version
-```
-
-The runner mounts this checkout's `load/` directory read-only at `/scripts`.
-To run a future scenario, replace `version` with `run /scripts/<scenario>.js`.
-
-## Upgrading stored data
+### Storage and message compatibility
 
 | Command | Upgrade exercised on a leased service |
 |---|---|
@@ -121,8 +84,51 @@ cache entry, topic, and search index. It is included in `redpact test --full`.
 The local LLM fixture runs inside Docker and requires no host Node.js
 installation. To exercise the same workflow with the hosted LLM demo service,
 run `redpact test all-infra-hosted`. Only the synthetic prompt is sent as
-message content. The standalone k6 runner remains available for load tests.
+message content.
 
 ## Benchmark result
 
 [Retained services during a Kotlin edit loop](docs/retry-benchmark.md) compares Redpact sessions with Testcontainers without reuse.
+
+## Optional checks
+
+### Hosted LLM smoke test
+
+Run the named test to verify that the Spring application receives its endpoint
+and bearer key from the environment and can parse an OpenAI-compatible reply.
+The hosted mock accepts this public test key without an account.
+
+```bash
+LLM_BASE_URL=https://api.llm-mock.dev/openai/v1 LLM_API_KEY=sk-mock-key-01 redpact test llm-cloud
+```
+
+In a cloud runner, inject both variables into the Redpact process. The test
+sends a synthetic prompt and checks for the exact echo. The default unit suite
+runs independently of the hosted service.
+
+With the local demo service catalog applied, run `redpact test llm-hosted`
+to get the public endpoint and test key from the `llm=mock` service variant.
+Use `llm-cloud` to verify values supplied by a deployment environment.
+
+### Load test runner
+
+With Docker Compose available, verify the pinned k6 image:
+
+```sh
+docker compose -f infra/k6/compose.yml run --rm --no-deps k6 version
+```
+
+The runner mounts this checkout's `load/` directory read-only at `/scripts`.
+To run a future scenario, replace `version` with `run /scripts/<scenario>.js`.
+
+## Layout
+
+```text
+.redpact/settings.json   tests Redpact runs
+src/main/kotlin/         the server
+src/test/kotlin/         unit tests and service smoke tests
+src/kafkaTest/kotlin/    Kafka integration tests
+infra/services.json      catalog of services provisioned by Redpact
+infra/<dependency>/      launchers, configuration and usage notes for that dependency
+load/                    mount point for optional k6 scripts
+```

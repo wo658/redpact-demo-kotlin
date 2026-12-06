@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# Advertise an address reachable from the workspace on Redpact's network.
+set -- $(hostname -i)
+broker_ip="${1:?Kafka needs a container network address}"
+
+export KAFKA_NODE_ID=1
+export KAFKA_PROCESS_ROLES=broker,controller
+export KAFKA_CONTROLLER_QUORUM_VOTERS=1@127.0.0.1:9093
+export KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+export KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+export KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+export KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092,CONTROLLER://127.0.0.1:9093
+export KAFKA_ADVERTISED_LISTENERS="PLAINTEXT://${broker_ip}:9092"
+export KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+export KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+export KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+
+exec /etc/kafka/docker/run

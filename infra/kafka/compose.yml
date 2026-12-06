@@ -1,0 +1,13 @@
+services:
+  kafka:
+    image: apache/kafka:4.1.1
+    command: ["sh", "/opt/redpact/start-kafka.sh"]
+    ports:
+      - "9092"
+    volumes:
+      - ./start-workspace.sh:/opt/redpact/start-kafka.sh:ro
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "127.0.0.1:9092"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

@@ -1,0 +1,192 @@
+{
+  "tests": {
+    "unit": {
+      "mode": "in-process",
+      "command": "./gradlew test --console=plain",
+      "env": {
+        "set": {
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      }
+    },
+    "llm-cloud": {
+      "mode": "in-process",
+      "command": "./gradlew cloudSmoke --console=plain",
+      "env": {
+        "passthrough": [
+          "LLM_BASE_URL",
+          "LLM_API_KEY"
+        ],
+        "set": {
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      }
+    },
+    "llm-hosted": {
+      "mode": "in-process",
+      "command": "./gradlew cloudSmoke --console=plain",
+      "uses": [
+        "llm=mock"
+      ],
+      "env": {
+        "set": {
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      }
+    },
+    "mysql": {
+      "mode": "in-process",
+      "command": "./gradlew mysqlSmoke --console=plain",
+      "uses": [
+        "mysql"
+      ],
+      "results": {
+        "format": "junit",
+        "path": "build/test-results/mysqlSmoke/*.xml"
+      },
+      "env": {
+        "set": {
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      }
+    },
+    "redis": {
+      "mode": "in-process",
+      "command": "./gradlew redisSmoke --console=plain",
+      "uses": [
+        "redis"
+      ],
+      "results": {
+        "format": "junit",
+        "path": "build/test-results/redisSmoke/*.xml"
+      },
+      "env": {
+        "set": {
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      }
+    },
+    "auth": {
+      "mode": "in-process",
+      "command": "./gradlew authSmoke --console=plain",
+      "uses": [
+        "auth"
+      ],
+      "env": {
+        "set": {
+          "AUTH_SMOKE_CLIENT_ID": "redpact-test-client",
+          "AUTH_SMOKE_CLIENT_SECRET": "test-fixture",
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      },
+      "results": {
+        "format": "junit",
+        "path": "build/test-results/authSmoke/*.xml"
+      }
+    },
+    "opensearch": {
+      "mode": "in-process",
+      "command": "./gradlew opensearchSmoke --console=plain",
+      "uses": [
+        "opensearch"
+      ],
+      "results": {
+        "format": "junit",
+        "path": "build/test-results/opensearchSmoke/*.xml"
+      },
+      "env": {
+        "set": {
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      }
+    },
+    "kafka": {
+      "mode": "in-process",
+      "uses": [
+        "kafka"
+      ],
+      "command": "./gradlew kafkaTest --console=plain",
+      "timeout": "3m",
+      "results": {
+        "format": "junit",
+        "path": "build/test-results/kafkaTest/*.xml"
+      },
+      "env": {
+        "set": {
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      }
+    },
+    "all-infra": {
+      "mode": "in-process",
+      "uses": [
+        "auth",
+        "mysql",
+        "redis",
+        "kafka",
+        "opensearch",
+        "llm-local"
+      ],
+      "command": "./gradlew allInfraTest --console=plain",
+      "timeout": "5m",
+      "env": {
+        "set": {
+          "AUTH_SMOKE_CLIENT_ID": "redpact-test-client",
+          "AUTH_SMOKE_CLIENT_SECRET": "test-fixture",
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      },
+      "results": {
+        "format": "junit",
+        "path": "build/test-results/allInfraTest/*.xml"
+      }
+    },
+    "all-infra-hosted": {
+      "mode": "in-process",
+      "uses": [
+        "auth",
+        "mysql",
+        "redis",
+        "kafka",
+        "opensearch",
+        "llm=mock"
+      ],
+      "command": "./gradlew allInfraTest --console=plain",
+      "timeout": "5m",
+      "env": {
+        "set": {
+          "AUTH_SMOKE_CLIENT_ID": "redpact-test-client",
+          "AUTH_SMOKE_CLIENT_SECRET": "test-fixture",
+          "GRADLE_USER_HOME": "/workspace/.gradle-user",
+          "JAVA_HOME": "/opt/java/openjdk"
+        }
+      },
+      "results": {
+        "format": "junit",
+        "path": "build/test-results/allInfraTest/*.xml"
+      }
+    }
+  },
+  "workspace": {
+    "image": "eclipse-temurin:27-jdk",
+    "keep": "session"
+  },
+  "default": [
+    "unit",
+    "mysql",
+    "redis",
+    "auth",
+    "opensearch",
+    "kafka",
+    "all-infra"
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "auth": {
+    "exports": {
+      "AUTH_ISSUER": "http://{host}:{port}/default"
+    },
+    "image": "ghcr.io/navikt/mock-oauth2-server:7.0.2",
+    "ports": [
+      8080
+    ],
+    "provider": "container",
+    "ready": "wget -q -O /dev/null http://127.0.0.1:8080/isalive"
+  },
+  "kafka": {
+    "from": "redpact-demo-kotlin/infra/kafka/compose.yml",
+    "exports": {
+      "KAFKA_BOOTSTRAP_SERVERS": "{host}:{port}"
+    }
+  },
+  "llm": {
+    "provider": "external",
+    "variants": {
+      "mock": {
+        "env": {
+          "LLM_API_KEY": "sk-mock-key-01",
+          "LLM_BASE_URL": "https://api.llm-mock.dev/openai/v1"
+        }
+      }
+    }
+  },
+  "llm-local": {
+    "from": "redpact-demo-kotlin/infra/llm-local/compose.yml",
+    "exports": {
+      "LLM_API_KEY": "local-llm-fixture-key",
+      "LLM_BASE_URL": "http://{host}:{port}/v1"
+    }
+  },
+  "mysql": {
+    "env": {
+      "MYSQL_DATABASE": "channel",
+      "MYSQL_PASSWORD": "channel-test",
+      "MYSQL_ROOT_PASSWORD": "root-test",
+      "MYSQL_USER": "channel"
+    },
+    "exports": {
+      "CHANNEL_DB_NAME": "channel",
+      "CHANNEL_DB_PASSWORD": "channel-test",
+      "CHANNEL_DB_USER": "channel"
+    },
+    "image": "mysql:8.4",
+    "ports": [
+      3306
+    ],
+    "provider": "container",
+    "ready": "mysql --protocol=TCP -h 127.0.0.1 -uchannel -pchannel-test channel -e 'SELECT 1'"
+  },
+  "opensearch": {
+    "command": "opensearch -Ediscovery.type=single-node",
+    "env": {
+      "DISABLE_INSTALL_DEMO_CONFIG": "true",
+      "DISABLE_SECURITY_PLUGIN": "true",
+      "OPENSEARCH_JAVA_OPTS": "-Xms512m -Xmx512m"
+    },
+    "exports": {
+      "OPENSEARCH_URL": "http://{host}:{port}"
+    },
+    "image": "opensearchproject/opensearch:3.3.2",
+    "ports": [
+      9200
+    ],
+    "provider": "container",
+    "ready": "curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null"
+  },
+  "redis": {
+    "image": "redis:7-alpine",
+    "ports": [
+      6379
+    ],
+    "provider": "container",
+    "ready": "redis-cli ping | grep -qx PONG"
+  }
+}

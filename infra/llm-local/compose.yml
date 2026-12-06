@@ -1,0 +1,15 @@
+services:
+  llm-local:
+    image: node:24-bookworm-slim
+    command: ["node", "/opt/redpact/server.mjs"]
+    environment:
+      LLM_API_KEY: local-llm-fixture-key
+    ports:
+      - "8080"
+    volumes:
+      - ./server.mjs:/opt/redpact/server.mjs:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

@@ -1,0 +1,13 @@
+server:
+  # Redpact passes PORT to the app it starts for out-of-process tests.
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: redpact-demo-kotlin
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

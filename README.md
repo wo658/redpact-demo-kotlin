@@ -1,52 +1,42 @@
 # redpact-demo-kotlin
 
-A Kotlin community backend that Redpact tests. It is the app under test for
-Redpact's dependency stacks, out-of-process runs and load tests, not a
-product.
+A Kotlin/Spring Boot example for [Redpact](https://github.com/wo658/redpact).
+It uses a daycare waitlist to exercise MySQL schema migrations, Redis cache
+compatibility and Kafka message replay against isolated services. The full
+integration check also exercises OAuth, OpenSearch and a local LLM fixture.
 
-The domain is an interest channel for parents: posts in the channel, a
-daycare search, and a waitlist that notifies users in order when a daycare
-has a vacancy. It is small, but it has the problems real community backends
-have: ordering and duplicates across a message broker, transactions that span
-a database and an event, cache stampedes on popular posts, and an LLM call
-that can be slow or fail.
+## Run with Redpact
 
-## Stack
+Install the [Redpact CLI and dashboard](https://github.com/wo658/redpact#install-the-cli-and-dashboard).
+Use Git, a JDK 21 or later and a running Docker engine. The host JDK runs the
+Gradle wrapper to generate the project proposal. Redpact runs the configured
+tests inside an Eclipse Temurin 27 workspace.
 
-| Part | Choice |
-|---|---|
-| Server | Kotlin, Spring Boot (Spring MVC on Jakarta Servlet), Exposed |
-| Storage | MySQL, Redis |
-| Messaging | Kafka |
-| Search | OpenSearch (text, geo and k-NN) |
-| AI | Spring AI against an OpenAI-compatible endpoint (a mock, or Gemini) |
-| Errors | Sentry (a request sink in tests, self-hosted for manual checks) |
-| API | OpenAPI |
-| Load | Containerized k6 runner in `infra/k6/` |
-
-The server reads every endpoint from its environment and has no defaults for
-them, so it runs only against what Redpact (or you) provides.
-
-## Run
-
-For direct Gradle runs, use JDK 21 or later.
-
-```bash
-./gradlew test
+```sh
+git clone https://github.com/wo658/redpact-demo-kotlin.git
+cd redpact-demo-kotlin
+proposal_dir="$(mktemp -d)"
+./gradlew -q projectProposal > "$proposal_dir/project.json"
+redpact project check "$proposal_dir/project.json"
 ```
 
-With Docker running and the service catalog applied, use Redpact:
+Review the generated repository path and services, then register the project
+on this machine and run its first checks:
 
-```bash
+```sh
+redpact project apply "$proposal_dir/project.json"
 redpact test unit
-redpact test --full
+redpact test mysql
 ```
 
-The Redpact workspace uses the Eclipse Temurin 27 JDK. Named runs reuse a
-workspace session, keeping its service containers and Gradle state in the
-worktree volume between runs. Gradle uses a writable `.gradle-user/`
-directory inside that volume. A full run recreates the workspace and its
-services. Run `redpact release` when you want to remove the session and its volume.
+The MySQL suite exercises the upgrade from duplicate signups to a unique
+signup per daycare and user. Open the report link printed by Redpact to
+inspect the outcome and logs. For the full configured suite, run
+`redpact test --full`. Named runs reuse the workspace between edits.
+Run `redpact release` when finished to remove the session and its volume.
+
+To run only the unit suite directly from the cloned repository, use
+`./gradlew test` with JDK 21 or later.
 
 ## Layout
 
@@ -57,7 +47,7 @@ src/test/kotlin/         unit tests and service smoke tests
 src/kafkaTest/kotlin/     Kafka integration tests
 infra/services.json      catalog of services provisioned by Redpact
 infra/<dependency>/      launchers, configuration and usage notes for that dependency
-load/                    k6 scenarios and their input data
+load/                    mount point for optional k6 scripts
 ```
 
 ## Selecting test dependencies
@@ -65,20 +55,6 @@ load/                    k6 scenarios and their input data
 Feature branches start from `main`. Each test names its dependencies in
 `uses`. Run a suite by name to provision only what it needs. The unit
 suite runs independently of the service catalog.
-
-From the catalog checkout, generate a proposal for the current clone and
-check its repository and service definitions:
-
-```sh
-./gradlew -q projectProposal > /tmp/channel-project.json
-redpact project check /tmp/channel-project.json
-```
-
-Review the service list and apply the checked file with
-`redpact project apply /tmp/channel-project.json`. A project check validates
-the configuration without starting containers. A named test exercises its
-service at the address Redpact assigns. The LLM mock variant uses the
-provider's public demo key. Real credentials belong in local secret values.
 
 The Kafka catalog entry uses `infra/kafka/compose.yml`. The standalone k6
 runner pins its image in `infra/k6/compose.yml`.
